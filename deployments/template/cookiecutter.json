@@ -19,10 +19,8 @@
     "client_id_prod": "valid-client-id-production",
     "client_secret_prod": "valid-client-secret-production",
     "cloudbank_api_token_prod": "",
+    "dummy_password_staging": "",
     "idp_allowed_domains": "",
     "allow_all": "",
-    "allowed_organizations": "",
-    "_copy_without_render": [
-        "secrets/staging.yaml"
-    ]
+    "allowed_organizations": ""
 }
