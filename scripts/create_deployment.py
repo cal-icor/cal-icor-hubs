@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import re
+import secrets
 import subprocess
 import sys
 from io import StringIO
@@ -419,6 +420,10 @@ def populate_deployment_config(
         ["openssl", "rand", "-hex", "32"], capture_output=True, text=True, check=True
     ).stdout.strip()
 
+    # unique per hub. staging uses DummyAuthenticator, so this is the only
+    # thing standing between the internet and a staging user server.
+    staging_password = secrets.token_urlsafe(32)
+
     # Check for overridden image_name and image_tag in the config, if not found, don't set them.
     cookiecutter(
         template=f"{root_path}/deployments/template",
@@ -442,6 +447,7 @@ def populate_deployment_config(
             "client_id_prod": config["prod"]["client"],
             "client_secret_prod": config["prod"]["secret"],
             "cloudbank_api_token_prod": api_token,
+            "dummy_password_staging": staging_password,
             "idp_url": config["idp_url"],
             "idp_allowed_domains": ", ".join(
                 domain for domain in config["idp_allowed_domains"]
@@ -454,10 +460,9 @@ def populate_deployment_config(
         },
     )
 
-    # Encrypt the prod secret. The staging secret is a shared dummy-auth
-    # password shipped verbatim by the template, so it needs no processing.
-    print(f"Encrypting prod secret for {config['hub_name']}.")
-    handle_secrets(config["hub_name"], "prod")
+    for env in ("staging", "prod"):
+        print(f"Encrypting {env} secret for {config['hub_name']}.")
+        handle_secrets(config["hub_name"], env)
 
 
 def update_nfs_quota_paths(
