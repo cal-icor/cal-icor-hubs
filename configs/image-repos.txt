@@ -1,16 +1,23 @@
+# are their own image
 git@github.com:cal-icor/base-python-image.git
-git@github.com:cal-icor/base-rstudio-image.git
 git@github.com:cal-icor/base-user-image.git
-git@github.com:cal-icor/c-sharp-user-image.git
 git@github.com:cal-icor/cloudbank-umd-image.git
 git@github.com:cal-icor/csumb-user-image.git
 git@github.com:cal-icor/geospatial-user-image.git
-#git@github.com:cal-icor/gpu-demo.git
 git@github.com:cal-icor/java-user-image.git
 git@github.com:cal-icor/jupytutor-user-image.git
-#git@github.com:cal-icor/sagemath-user-image.git
-git@github.com:cal-icor/smc-user-image.git
 git@github.com:cal-icor/vision-user-image.git
+
+# these inherit base-user-image
+git@github.com:cal-icor/c-sharp-user-image.git
+git@github.com:cal-icor/workshop-user-image.git
+
+# these inherit an upstream managed base image
+git@github.com:cal-icor/smc-user-image.git
 git@github.com:cal-icor/workshop-cpu-image.git
 git@github.com:cal-icor/workshop-gpu-image.git
-git@github.com:cal-icor/workshop-user-image.git
+
+# these images are archived
+#git@github.com:cal-icor/base-rstudio-image.git
+#git@github.com:cal-icor/gpu-demo.git
+#git@github.com:cal-icor/sagemath-user-image.git
