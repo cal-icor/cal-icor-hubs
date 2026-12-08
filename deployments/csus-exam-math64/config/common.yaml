@@ -30,7 +30,7 @@ jupyterhub:
         dnsPortsCloudMetadataServer: false
     image:
       name: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/csumb-user-image
-      tag: 9fd88501962f
+      tag: f365e5737745
     
     extraFiles:
       # DH-216
