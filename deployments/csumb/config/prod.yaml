@@ -79,6 +79,8 @@ jupyterhub:
           - rghiasvand-taraki@csumb.edu
           # https://github.com/cal-icor/cal-icor-hubs/issues/1169
           - ttezcan@csumb.edu
+          - dfeng@csumb.edu
+          - maalexander@csumb.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

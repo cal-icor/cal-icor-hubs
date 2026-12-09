@@ -52,6 +52,10 @@ jupyterhub:
           - sknapp@berkeley.edu
           - mary.combs@csueastbay.edu
           - mikahl.banwarthkuhn@csueastbay.edu
+          - varick.erickson@csueastbay.edu
+          - moayed.daneshyari@csueastbay.edu
+          - divya.sitaraman@csueastbay.edu
+          - eric.suess@csueastbay.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

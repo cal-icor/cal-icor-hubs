@@ -53,6 +53,9 @@ jupyterhub:
           - jjaynes@fullerton.edu
           - wpeng@fullerton.edu
           - dchandswang@fullerton.edu
+          - sle@fullerton.edu
+          - kwortman@fullerton.edu
+          - pinventado@fullerton.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

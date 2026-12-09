@@ -51,6 +51,7 @@ jupyterhub:
           - sean.smorris@berkeley.edu
           - sknapp@berkeley.edu
           - emarzban@calpoly.edu
+          - lhuang82@calpoly.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

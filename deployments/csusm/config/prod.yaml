@@ -51,6 +51,8 @@ jupyterhub:
           - sean.smorris@berkeley.edu
           - sknapp@berkeley.edu
           - ouyang@csusm.edu
+          - mpourebadi@csusm.edu
+          - xiaoyu@csusm.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:
