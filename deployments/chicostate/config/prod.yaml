@@ -53,6 +53,7 @@ jupyterhub:
           - sknapp@berkeley.edu
           - eroualdes@csuchico.edu
           - rdonatello@csuchico.edu
+          - aattarwala@csuchico.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

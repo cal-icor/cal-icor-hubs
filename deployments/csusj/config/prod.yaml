@@ -51,6 +51,7 @@ jupyterhub:
           - sean.smorris@berkeley.edu
           - sknapp@berkeley.edu
           - rula.khayrallah@sjsu.edu
+          - jennifer.chun@sjsu.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

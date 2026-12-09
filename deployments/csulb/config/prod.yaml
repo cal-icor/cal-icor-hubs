@@ -62,6 +62,7 @@ jupyterhub:
           - Seungjoon.Lee@csulb.edu
           - tyler.nakamura@csulb.edu
           - Rebecca.Le@csulb.edu
+          - young-hee.cho@csulb.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:
