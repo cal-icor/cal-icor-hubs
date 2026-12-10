@@ -33,7 +33,7 @@ jupyterhub:
         refresh_pre_spawn: false
         auth_refresh_age: 0
         allowed_idps:
-          :
+          http://login.microsoftonline.com/common/oauth2/v2.0/authorize:
             default: true
             username_derivation:
               username_claim: "email"
