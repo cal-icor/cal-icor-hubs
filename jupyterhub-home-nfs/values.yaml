@@ -45,6 +45,7 @@ jupyterhub-home-nfs:
           "/export/fresno/staging", "/export/fresno/prod",
           "/export/gpu-demo/staging", "/export/gpu-demo/prod",
           "/export/jupyter/staging", "/export/jupyter/prod",
+          "/export/mjc/staging", "/export/mjc/prod",
           "/export/mpc/staging", "/export/mpc/prod",
           "/export/sage/staging", "/export/sage/prod",
           "/export/ucsc/staging", "/export/ucsc/prod",
