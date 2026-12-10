@@ -217,5 +217,7 @@ tofu-user-pool:
   - 'deployments/swc/**'
 'hub: ucsc':
   - 'deployments/ucsc/**'
+'hub: woodland':
+  - 'deployments/woodland/**'
 # 'hub: gpu-demo':
 #   - 'deployments/gpu-demo/**'
