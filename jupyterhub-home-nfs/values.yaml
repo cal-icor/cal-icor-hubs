@@ -48,7 +48,8 @@ jupyterhub-home-nfs:
           "/export/mpc/staging", "/export/mpc/prod",
           "/export/sage/staging", "/export/sage/prod",
           "/export/ucsc/staging", "/export/ucsc/prod",
-          "/export/usc/staging", "/export/usc/prod"
+          "/export/usc/staging", "/export/usc/prod",
+          "/export/woodland/staging", "/export/woodland/prod"
           ]
         hard_quota: 10
         wait_time: 30
