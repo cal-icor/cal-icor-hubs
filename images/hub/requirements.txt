@@ -1,2 +1,2 @@
 jupyterhub-ltiauthenticator==1.6.3
-jupyterhub-usage-quotas==0.1.5
+jupyterhub-usage-quotas==0.1.7
