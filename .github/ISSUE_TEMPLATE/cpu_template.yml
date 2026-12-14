@@ -11,9 +11,11 @@ body:
       label: Institution URL
       description: Hub that you are currently using for teaching/research
       options:
+        - calpoly.jupyter.cal-icor.org
         - chicostate.jupyter.cal-icor.org
         - cpp.jupyter.cal-icor.org
         - csub.jupyter.cal-icor.org
+        - csuci.jupyter.cal-icor.org
         - csudh.jupyter.cal-icor.org
         - csueb.jupyter.cal-icor.org
         - csuf.jupyter.cal-icor.org
@@ -31,6 +33,8 @@ body:
         - folsomlake.jupyter.cal-icor.org
         - fresno.jupyter.cal-icor.org
         - jupyter.cal-icor.org
+        - mpc.jupyter.cal-icor.org
+        - swc.jupyter.cal-icor.org
         - ucsc.jupyter.cal-icor.org
     validations:
       required: true
