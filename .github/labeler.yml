@@ -213,6 +213,8 @@ tofu-user-pool:
   - 'deployments/mpc/**'
 'hub: sage':
   - 'deployments/sage/**'
+'hub: swc':
+  - 'deployments/swc/**'
 'hub: ucsc':
   - 'deployments/ucsc/**'
 # 'hub: gpu-demo':

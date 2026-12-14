@@ -47,6 +47,7 @@ jupyterhub-home-nfs:
           "/export/jupyter/staging", "/export/jupyter/prod",
           "/export/mpc/staging", "/export/mpc/prod",
           "/export/sage/staging", "/export/sage/prod",
+          "/export/swc/staging", "/export/swc/prod",
           "/export/ucsc/staging", "/export/ucsc/prod",
           "/export/usc/staging", "/export/usc/prod"
           ]
