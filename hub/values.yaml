@@ -484,12 +484,7 @@ jupyterhub:
         c.Spawner.args = ['--NotebookApp.tornado_settings={"headers":{"Content-Security-Policy": "frame-ancestors *;"}}']
 
       02-custom-attr-spawner: |
-        import asyncio
-        import os
-        import time
         from kubespawner import KubeSpawner
-        from traitlets import ( Int, Unicode )
-        import textwrap
         import z2jh
 
         hosted_domain = 'cal-icor.org'
