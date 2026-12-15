@@ -2,4 +2,4 @@ apiVersion: v1
 appVersion: '1.0'
 description: Deployment Chart for JupyterHub
 name: hub
-version: 0.0.1-0.dev.git.1887.hf14f301
+version: 0.0.1-0.dev.git.2005.h711cbc5
