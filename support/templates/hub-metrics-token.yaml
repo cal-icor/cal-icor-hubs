@@ -1,0 +1,9 @@
+# Prometheus sends this token to /hub/metrics. It must match the prometheus
+# service's apiToken in each hub's secrets.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hub-metrics-token
+type: Opaque
+stringData:
+  token: {{ required "hubMetricsToken is missing from secrets.yaml" .Values.hubMetricsToken | quote }}
