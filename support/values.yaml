@@ -123,6 +123,12 @@ prometheus:
     podLabels:
       # For HTTP access to the hub, to scrape metrics
       hub.jupyter.org/network-access-hub: 'true'
+    extraSecretMounts:
+      - name: hub-metrics-token
+        mountPath: /etc/hub-metrics
+        subPath: ""
+        secretName: hub-metrics-token
+        readOnly: true
     persistentVolume:
       size: 1000Gi
       storageClass: ssd
@@ -139,6 +145,35 @@ prometheus:
       type: Recreate
     service:
       type: ClusterIP
+
+  # /hub/metrics needs a token, which the default service-endpoints job can't send.
+  # Only take hubs annotated scrape=false, so no hub is scraped by both jobs.
+  extraScrapeConfigs: |
+    - job_name: jupyterhub
+      metrics_path: /hub/metrics
+      authorization:
+        type: Bearer
+        credentials_file: /etc/hub-metrics/token
+      kubernetes_sd_configs:
+        - role: endpointslice
+      relabel_configs:
+        - action: keep
+          source_labels:
+            - __meta_kubernetes_service_name
+            - __meta_kubernetes_endpointslice_port_name
+            - __meta_kubernetes_service_annotation_prometheus_io_scrape
+          regex: hub;hub;false
+        - action: labelmap
+          regex: __meta_kubernetes_service_label_(.+)
+        - action: replace
+          source_labels: [__meta_kubernetes_namespace]
+          target_label: namespace
+        - action: replace
+          source_labels: [__meta_kubernetes_service_name]
+          target_label: service
+        - action: replace
+          source_labels: [__meta_kubernetes_pod_node_name]
+          target_label: node
 
   # severity must be a PagerDuty Events v2 value: critical, error, warning, info.
   # thresholds backtested against 30-90d of this prometheus on 2026-10-30.

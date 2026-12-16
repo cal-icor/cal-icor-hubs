@@ -84,6 +84,8 @@ jobs:
     needs: determine-hubs
     if: needs.determine-hubs.outputs.hubs != '[]'
     strategy:
+      # more than ~10 hubs starting at once overloads the core node, and they crashloop
+      max-parallel: 8
       matrix:
         hub: ${{ fromJson(needs.determine-hubs.outputs.hubs) }}
       fail-fast: false

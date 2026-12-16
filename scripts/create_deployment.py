@@ -424,6 +424,20 @@ def populate_deployment_config(
     # thing standing between the internet and a staging user server.
     staging_password = secrets.token_urlsafe(32)
 
+    # shared by every hub, so prometheus can scrape /hub/metrics
+    hub_metrics_token = subprocess.run(
+        [
+            "sops",
+            "-d",
+            "--extract",
+            '["hubMetricsToken"]',
+            f"{root_path}/support/secrets.yaml",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
     # Check for overridden image_name and image_tag in the config, if not found, don't set them.
     cookiecutter(
         template=f"{root_path}/deployments/template",
@@ -448,6 +462,7 @@ def populate_deployment_config(
             "client_secret_prod": config["prod"]["secret"],
             "cloudbank_api_token_prod": api_token,
             "dummy_password_staging": staging_password,
+            "hub_metrics_token": hub_metrics_token,
             "idp_url": config["idp_url"],
             "idp_allowed_domains": ", ".join(
                 domain for domain in config["idp_allowed_domains"]
