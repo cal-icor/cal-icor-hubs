@@ -339,6 +339,12 @@ jupyterhub:
           - read:services
         services:
           - usage-quota
+      # the apiToken is in each hub's secrets, and matches support/secrets.yaml
+      prometheus:
+        scopes:
+          - read:metrics
+        services:
+          - prometheus
     services:
       usage-quota:
         url: http://hub:9000
@@ -356,9 +362,8 @@ jupyterhub:
         max_per_page: 30000
       JupyterHub:
         authenticator_class: dummy
-        # Allow unauthenticated prometheus requests
-        # Otherwise our prometheus server can't get to these
-        authenticate_prometheus: false
+        # /hub/metrics is publicly routable, so require a read:metrics token
+        authenticate_prometheus: true
       Authenticator:
         enable_auth_state: true
         # manage_groups: true
@@ -443,6 +448,9 @@ jupyterhub:
             - port: 8081
               protocol: TCP
     service:
+      annotations:
+        # hands this hub to the authenticated jupyterhub job in support/values.yaml
+        prometheus.io/scrape: "false"
       extraPorts:
         - port: 9000
           targetPort: 9000
