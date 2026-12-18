@@ -17,7 +17,7 @@ jupyterhub:
   # singleuser:
   #   image:
   #     name: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/csumb-user-image
-  #     tag: fdcc806fae36
+  #     tag: f72d201b0dcf
   scheduling:
     userScheduler:
       replicas: 1

@@ -11,18 +11,21 @@ resource "google_container_node_pool" "pool" {
   # spring-2025 regional pools, which pass no location, are unchanged.
   location = coalesce(var.location, var.region)
 
-  # Pin the actual node zone(s). Single zone for spring-2025 so stateful pods can
-  # reattach their zonal PDs.
+  # Zones the nodes run in. Pools with zonal PDs stay in the PD's zone; the user
+  # and workshop pools span several.
   node_locations = var.node_locations
 
   # Matches how the existing pools were created (1 node per zone); the autoscaler
   # takes over from there.
   initial_node_count = var.initial_node_count
 
+  # GKE rejects per-zone and total limits together, so the unused pair is null.
   autoscaling {
-    min_node_count  = var.min_nodes
-    max_node_count  = var.max_nodes
-    location_policy = var.location_policy
+    min_node_count       = var.total_node_limits ? null : var.min_nodes
+    max_node_count       = var.total_node_limits ? null : var.max_nodes
+    total_min_node_count = var.total_node_limits ? var.min_nodes : null
+    total_max_node_count = var.total_node_limits ? var.max_nodes : null
+    location_policy      = var.location_policy
   }
 
   max_pods_per_node = var.max_pods_per_node
@@ -69,11 +72,22 @@ resource "google_container_node_pool" "pool" {
       disable-legacy-endpoints = "true"
     }
 
+    # N4 and N4D need gVNIC. Omitted when false, so existing pools don't change.
+    dynamic "gvnic" {
+      for_each = var.enable_gvnic ? [1] : []
+      content {
+        enabled = true
+      }
+    }
+
     shielded_instance_config {
       enable_integrity_monitoring = true
     }
 
     kubelet_config {
+      # explicitly set this to ensure CPU CFS quota is enabled for the kubelet
+      # and container runtime.
+      cpu_cfs_quota                          = true
       insecure_kubelet_readonly_port_enabled = var.insecure_kubelet_readonly_port_enabled
       # Omitted when null (prometheus); "static" on the core pool for parity.
       cpu_manager_policy = var.cpu_manager_policy

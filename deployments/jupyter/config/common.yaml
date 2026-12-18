@@ -46,6 +46,7 @@ jupyterhub:
           - yijunge
           - rylo
           - sknapp
+          - sknapp@berkeley.edu
           - felder
           - balajialwar
           - gmerritt
@@ -62,7 +63,7 @@ jupyterhub:
   singleuser:
     image:
       name: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-user-image
-      tag: 4779c9e27d30
+      tag: 3cea33387bf2
     extraFiles:
       # DH-216
       remove-exporters:
@@ -122,7 +123,7 @@ jupyterhub:
     nodeSelector:
       # uncomment before a workshop to ensure that all users are on the workshop node pool,
       # and don't forget to comment out user-pool-2026-07-07!
-      # hub.jupyter.org/pool-name: workshop-pool-2026-07-07
+      # cloud.google.com/compute-class: workshop-nodes
       hub.jupyter.org/pool-name: user-pool-2026-07-07
     storage:
       type: static

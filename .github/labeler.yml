@@ -13,7 +13,13 @@ dockerfile:
 
 # add labels for non-singleuser image config changes
 configuration:
+  - '.flake8'
+  - '.gitignore'
+  - '.pre-commit-config.yaml'
+  - '.sops.yaml'
+  - '.yamllint.yaml'
   - 'configs/**'
+  - 'pyproject.toml'
   - '**/requirements.in'
   - '**/dev-requirements.txt'
   - '**/requirements.txt'
@@ -44,7 +50,6 @@ documentation:
 # add build-infra label to any .github or circleci changes
 build-infra:
   - any: ['.github/**', '!.github/ISSUE_TEMPLATE/**']
-  - '.gitignore'
 
 issue-templates:
   - '.github/ISSUE_TEMPLATE/**'
@@ -156,12 +161,16 @@ tofu-user-pool:
   - 'tofu/clusters/dev/user-pool/**'
 
 # add hub-specific labels for deployment changes
+'hub: calpoly':
+  - 'deployments/calpoly/**'
 'hub: chicostate':
   - 'deployments/chicostate/**'
 'hub: cpp':
   - 'deployments/cpp/**'
 'hub: csub':
   - 'deployments/csub/**'
+'hub: csuci':
+  - 'deployments/csuci/**'
 'hub: csudh':
   - 'deployments/csudh/**'
 'hub: csueb':
@@ -170,18 +179,16 @@ tofu-user-pool:
   - 'deployments/csuf/**'
 'hub: csufresno':
   - 'deployments/csufresno/**'
-'hub: csula':
-  - 'deployments/csula/**'
 'hub: csulb':
   - 'deployments/csulb/**'
-'hub: csum':
-  - 'deployments/csum/**'
 'hub: csumb':
   - 'deployments/csumb/**'
 'hub: csun':
   - 'deployments/csun/**'
 'hub: csus':
   - 'deployments/csus/**'
+'hub: csus-exam-math64':
+  - 'deployments/csus-exam-math64/**'
 'hub: csusb':
   - 'deployments/csusb/**'
 'hub: csusj':
@@ -202,11 +209,17 @@ tofu-user-pool:
   - 'deployments/fresno/**'
 'hub: jupyter':
   - 'deployments/jupyter/**'
+'hub: mjc':
+  - 'deployments/mjc/**'
+'hub: mpc':
+  - 'deployments/mpc/**'
 'hub: sage':
   - 'deployments/sage/**'
+'hub: swc':
+  - 'deployments/swc/**'
 'hub: ucsc':
   - 'deployments/ucsc/**'
-'hub: usc':
-  - 'deployments/usc/**'
+'hub: woodland':
+  - 'deployments/woodland/**'
 # 'hub: gpu-demo':
 #   - 'deployments/gpu-demo/**'

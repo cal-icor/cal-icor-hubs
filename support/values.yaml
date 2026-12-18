@@ -29,6 +29,9 @@ ingress-nginx:
       # Possibly related to temporary kernel connectivity issues from websocket failures
       proxy-read-timeout: "7200"
       proxy-send-timeout: "7200"
+      # disable http/2 due to NGINX: CVE-2026-123633 and CVE-2026-123007
+      # https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities
+      use-http2: "false"
     # Best effort guess on resource needs
     # We overprovision a little - issues here cause a full cluster outage
     nodeSelector:
@@ -60,8 +63,26 @@ prometheus:
   # Either way, I allowed TCP to port 9100 from 10.0.0.0/8 and it works fine.
   networkPolicy:
     enabled: true
+  # pages PagerDuty; the receiver (with routing key) is in secrets.yaml
   alertmanager:
-    enabled: false
+    enabled: true
+    nodeSelector:
+      hub.jupyter.org/pool-name: support-pool-2026-07-07
+    persistence:
+      size: 1Gi
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    config:
+      route:
+        receiver: pagerduty
+        group_by: [alertname, namespace]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
   nodeExporter:
     tolerations:
       - effect: NoSchedule
@@ -70,7 +91,7 @@ prometheus:
         value: user
     updateStrategy:
       type: RollingUpdate
-  pushgateway:
+  prometheus-pushgateway:
     enabled: false
   rbac:
     create: true
@@ -87,22 +108,32 @@ prometheus:
 
   server:
     nodeSelector:
-      hub.jupyter.org/pool-name: prometheus-pool-2026-06-29
+      hub.jupyter.org/pool-name: prometheus-pool-2026-10-09
     resources:
       # Without this, prometheus can easily starve users
       requests:
         cpu: 500m
-        memory: 4Gi
+        memory: 8Gi
       limits:
-        memory: 10Gi
+        memory: 20Gi
+    # merged with the chart's global defaults (scrape/eval intervals).
+    # no rotation: ~10MB/day at current query rates, on the data PVC.
+    global:
+      query_log_file: /data/queries.log
     podLabels:
       # For HTTP access to the hub, to scrape metrics
       hub.jupyter.org/network-access-hub: 'true'
+    extraSecretMounts:
+      - name: hub-metrics-token
+        mountPath: /etc/hub-metrics
+        subPath: ""
+        secretName: hub-metrics-token
+        readOnly: true
     persistentVolume:
       size: 1000Gi
       storageClass: ssd
       existingClaim: prometheus-data-2025-04-10
-    retention: 180d
+    retention: 365d
     # guardrail for large dataset queries: big queries (6m) can really spike memory usage and OOMs.
     # so, we'll cap the query, and we can run on a smaller node
     extraArgs:
@@ -114,6 +145,154 @@ prometheus:
       type: Recreate
     service:
       type: ClusterIP
+
+  # /hub/metrics needs a token, which the default service-endpoints job can't send.
+  # Only take hubs annotated scrape=false, so no hub is scraped by both jobs.
+  extraScrapeConfigs: |
+    - job_name: jupyterhub
+      metrics_path: /hub/metrics
+      authorization:
+        type: Bearer
+        credentials_file: /etc/hub-metrics/token
+      kubernetes_sd_configs:
+        - role: endpointslice
+      relabel_configs:
+        - action: keep
+          source_labels:
+            - __meta_kubernetes_service_name
+            - __meta_kubernetes_endpointslice_port_name
+            - __meta_kubernetes_service_annotation_prometheus_io_scrape
+          regex: hub;hub;false
+        - action: labelmap
+          regex: __meta_kubernetes_service_label_(.+)
+        - action: replace
+          source_labels: [__meta_kubernetes_namespace]
+          target_label: namespace
+        - action: replace
+          source_labels: [__meta_kubernetes_service_name]
+          target_label: service
+        - action: replace
+          source_labels: [__meta_kubernetes_pod_node_name]
+          target_label: node
+
+  # severity must be a PagerDuty Events v2 value: critical, error, warning, info.
+  # thresholds backtested against 30-90d of this prometheus on 2026-10-30.
+  serverFiles:
+    alerting_rules.yml:
+      groups:
+        - name: hub-login
+          rules:
+            # 10-26 CILogon outage: fired 4m after onset; 0 false fires in 30d
+            - alert: HubLoginFailures
+              expr: |
+                (
+                  sum by (namespace) (increase(jupyterhub_request_duration_seconds_count{handler="oauthenticator.oauth2.OAuthCallbackHandler",code="400",namespace=~".*-prod"}[15m])) >= 5
+                )
+                /
+                sum by (namespace) (increase(jupyterhub_request_duration_seconds_count{handler="oauthenticator.oauth2.OAuthCallbackHandler",namespace=~".*-prod"}[15m]))
+                > 0.8
+              for: 2m
+              labels:
+                severity: critical
+              annotations:
+                summary: "Users cannot log in to {{ $labels.namespace }}: {{ $value | humanizePercentage }} of OAuth callbacks are failing with 400"
+        - name: server-startup
+          rules:
+            - alert: ServerStartupFailures
+              expr: |
+                changes(
+                  (max by (namespace) (jupyterhub_server_spawn_duration_seconds_count{status="failure",namespace=~".*-prod"}))[30m:1m]
+                ) >= 2
+              for: 0m
+              labels:
+                severity: critical
+              annotations:
+                summary: "At least two user servers failed to start in the last 30m on {{ $labels.namespace }}"
+        - name: pod-health
+          rules:
+            # 07-29 outage (csudh/cpp/csusb) is the only match in 120d; deploy restarts don't trip it
+            - alert: HubCrashLooping
+              expr: |
+                max by (namespace) (kube_pod_container_status_waiting_reason{container="hub",reason="CrashLoopBackOff",namespace=~".*-prod"}) == 1
+              for: 5m
+              labels:
+                severity: critical
+              annotations:
+                summary: "Hub in {{ $labels.namespace }} has been in CrashLoopBackOff for 5m"
+            - alert: ProxyRestarted
+              expr: |
+                (
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^proxy-.*",namespace=~".*-prod"})
+                  -
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^proxy-.*",namespace=~".*-prod"} offset 10m)
+                ) >= 1
+              for: 5m
+              labels:
+                severity: critical
+              annotations:
+                summary: "Proxy pod {{ $labels.pod }} in {{ $labels.namespace }} restarted; user sessions were dropped"
+            # in-place nfs-server container restarts only; sidecar restarts don't page
+            - alert: HomeNFSRestarted
+              expr: |
+                (
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^home-nfs-.*",container="nfs-server",namespace="jupyterhub-home-nfs"})
+                  -
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^home-nfs-.*",container="nfs-server",namespace="jupyterhub-home-nfs"} offset 10m)
+                ) >= 1
+              for: 5m
+              labels:
+                severity: critical
+              annotations:
+                summary: "home-nfs nfs-server container in {{ $labels.pod }} restarted; all hubs lost home directories"
+            # catches pod replacement/pending/node loss. deploys and node moves
+            # (upgrades) took <=60s at 0 available over 90d, so 2m doesn't fire on them.
+            - alert: HomeNFSUnavailable
+              expr: |
+                max(kube_deployment_status_replicas_available{namespace="jupyterhub-home-nfs",deployment="home-nfs"}) < 1
+              for: 2m
+              labels:
+                severity: critical
+              annotations:
+                summary: "home-nfs has had no available pod for 2m; all hubs have lost home directories"
+            - alert: PrometheusRestarted
+              expr: |
+                (
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^support-prometheus-server-.*",namespace="support"})
+                  -
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^support-prometheus-server-.*",namespace="support"} offset 10m)
+                ) >= 1
+              for: 5m
+              labels:
+                severity: error
+              annotations:
+                summary: "Prometheus pod {{ $labels.pod }} restarted; alerting was blind while it was down"
+            - alert: GrafanaRestarted
+              expr: |
+                (
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^support-grafana-.*",namespace="support"})
+                  -
+                  sum by (pod, namespace) (kube_pod_container_status_restarts_total{pod=~"^support-grafana-.*",namespace="support"} offset 10m)
+                ) >= 1
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "Grafana pod {{ $labels.pod }} restarted"
+        - name: prometheus-disk
+          rules:
+            - alert: PrometheusDiskAlmostFull
+              expr: |
+                floor(
+                  min by (namespace) (kubelet_volume_stats_available_bytes{persistentvolumeclaim="prometheus-data-2025-04-10"})
+                  /
+                  min by (namespace) (kubelet_volume_stats_capacity_bytes{persistentvolumeclaim="prometheus-data-2025-04-10"})
+                  * 100
+                ) <= 10
+              for: 5m
+              labels:
+                severity: error
+              annotations:
+                summary: "Prometheus data disk has {{ $value }}% free; grow prometheus-data-2025-04-10"
 
 grafana:
   assertNoLeakedSecrets: false
@@ -207,7 +386,7 @@ node-placeholder-scaler:
   recentlyFreedGracePeriod: 300 # time in seconds
 
   # cpuThreshold: 0.25 # ignore this as our workloads are memory-bound, not cpu
-  memoryThreshold: 0.40 # set this pretty high to avoid overloading nodes and get new ones spun up earlier
+  memoryThreshold: 0.4 # set this pretty high to avoid overloading nodes and get new ones spun up earlier
   scalingStrategy: "mem" # Options: cpu, mem, balanced (default)
   
   nodePools:
@@ -219,14 +398,15 @@ node-placeholder-scaler:
         requests:
           # Some value slightly lower than allocatable RAM on the nodepool
           # This is an example using a GCP n2-highmem-8 node with 64G of RAM allocatable
-          memory: 60929654784
+          memory: 64326643456
       replicas: 1
-    workshop:
-      nodeSelector:
-        hub.jupyter.org/pool-name: workshop-pool-2026-07-07
-      resources:
-        requests:
-          # Some value slightly lower than allocatable RAM on the nodepool
-          # This is an example using a GCP n2d-highmem-16 node with 128G of RAM allocatable
-          memory: 124387962624
-      replicas: 0
+    # workshop:
+    #   nodeSelector:
+    #     hub.jupyter.org/pool-name: workshop-pool
+    #     cloud.google.com/compute-class: workshop-nodes
+    #   resources:
+    #     requests:
+    #       # Some value slightly lower than allocatable RAM on the nodepool
+    #       # This is an example using a GCP n4d-highmem-16 node with 128G of RAM
+    #       memory: 131970146048
+    #   replicas: 0

@@ -33,8 +33,6 @@ jupyterhub:
       JupyterHub:
         authenticator_class: cilogon
       CILogonOAuthenticator:
-        # temporarily disable token refresh to fix admin access to singleuser servers
-        refresh_pre_spawn: false
         allowed_idps:
           https://sso.csumb.edu/idp/shibboleth:
             default: true
@@ -74,6 +72,12 @@ jupyterhub:
           - kegutierrez@csumb.edu
           - obeaudoin@csumb.edu
           - sgoel@csumb.edu
+          # https://github.com/cal-icor/cal-icor-hubs/issues/1059
+          - rghiasvand-taraki@csumb.edu
+          # https://github.com/cal-icor/cal-icor-hubs/issues/1169
+          - ttezcan@csumb.edu
+          - dfeng@csumb.edu
+          - maalexander@csumb.edu
     loadRoles:
       cloudbank-pilot-hub-users:
         services:

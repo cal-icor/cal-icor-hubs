@@ -30,18 +30,23 @@ tofu/
       core-pool/terragrunt.hcl        # -> clusters/spring-2025/core-pool
       support-pool/terragrunt.hcl     # -> clusters/spring-2025/support-pool
       user-pool/terragrunt.hcl        # -> clusters/spring-2025/user-pool
-      workshop-pool/terragrunt.hcl    # -> clusters/spring-2025/workshop-pool
+      workshop-pool-n4d/terragrunt.hcl    # -> clusters/spring-2025/workshop-pool-n4d
+      workshop-pool-n4/terragrunt.hcl # -> clusters/spring-2025/workshop-pool-n4
 ```
 
 Each leaf `terragrunt.hcl` is a *unit*: it `include`s [`root.hcl`](root.hcl) and
 points at a module via `terraform { source = "../../../modules/<name>" }`. One
-unit, one state file.
+state file per unit.
 
 The unit's path under `tofu/` becomes its GCS state prefix (e.g.
 [`clusters/spring-2025/network`](clusters/spring-2025/network)), so nobody
-hand-writes a backend. The key
-follows the directory, so moving a unit means relocating its state object in the
-bucket to the matching prefix.
+hand-writes a backend. The key follows the directory, so moving a unit means
+relocating its state object in the bucket to the matching prefix.
+
+`spring-2025` predates the `cluster/` module, so its GKE cluster resource is not
+in tofu. Cluster-level settings such as the autoscaling profile
+(`OPTIMIZE_UTILIZATION` since 2026-10-20) were set with `gcloud container
+clusters update` and must be changed the same way.
 
 ## Running a unit
 
@@ -90,15 +95,20 @@ firewall (IAP range `35.235.240.0/20`, tcp:22, target tag `hub-cluster`).
 
 ### Node pools
 
-All pinned to `us-central1-b`, disk 100 GB unless noted.
+The stateful pools run in `us-central1-b`. The user and workshop pools span
+`us-central1-a`, `b`, `c` and `f`, and their max counts cover the whole pool.
+Disk is 100 GB unless noted.
 
 | Pool | Machine | Nodes min/max | Runs | Notes |
 |------|---------|---------------|------|-------|
-| `prometheus-pool-2026-06-29` | `n2-standard-8` | 1 / 3 | `prometheus-server` | 1000Gi `prometheus-data` PD |
+| `prometheus-pool-2026-10-09` | `n2-highmem-4` | 1 / 3 | `prometheus-server` | 1000Gi `prometheus-data` PD |
 | `core-pool-2026-06-30` | `n2-standard-8` | 1 / 3 | every hub's hub + proxy pods, ingress-nginx | `max_pods_per_node=200`, `cpu_manager_policy=static`, TCP sysctls |
 | `support-pool-2026-07-07` | `n2-standard-4` | 1 / 3 | cert-manager, kube-state-metrics, grafana, statsd, placeholder-scaler, dirsize reporters, in-cluster NFS server | grafana + `home-nfs` carry zonal PDs |
-| `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 3 | student singleuser servers + placeholders | disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
-| `workshop-pool-2026-07-07` | `n2d-highmem-16` | 0 / 2 | workshop singleuser servers | disk 200 GB, same `user` taint, normally scaled to zero |
+| `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 10 | student singleuser servers + placeholders | zones a,b,c,f, disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
+| `user-pool-n4-2026-12-21` | `n4-highmem-8` | 0 / 10 | student singleuser servers + placeholders (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=user-nodes:NoSchedule` |
+| `user-pool-n4d-2026-12-21` | `n4d-highmem-8` | 0 / 10 | student singleuser servers + placeholders (fallback) | same as `user-pool-n4-2026-12-21` |
+| `workshop-pool-n4-2026-12-21` | `n4-highmem-16` | 0 / 2 | workshop singleuser servers (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=workshop-nodes:NoSchedule`, normally scaled to zero |
+| `workshop-pool-n4d-2026-12-21` | `n4d-highmem-16` | 0 / 2 | workshop singleuser servers (fallback) | same as `workshop-pool-n4-2026-12-21` |
 
 `gpu-pool` is idle (scaled to zero) and not tofu-managed.
 

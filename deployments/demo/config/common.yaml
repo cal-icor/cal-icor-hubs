@@ -54,9 +54,7 @@ jupyterhub:
   singleuser:
     image:
       name: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/base-python-image
-      tag: 77544a41cd51
-      # name: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/java-user-image
-      # tag: 109b5f8ca22b
+      tag: da1370811243
     extraFiles:
       # DH-216
       remove-exporters:
@@ -79,5 +77,5 @@ jupyterhub:
         pvcName: home-nfs
         subPath: "{username}"
     memory:
-      guarantee: 2G
-      limit: 2G
+      guarantee: 512M
+      limit: 1G

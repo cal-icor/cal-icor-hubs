@@ -1,5 +1,6 @@
 etcGitConfig:
   enabled: false
+
 nfsPVC:
   enabled: true
   dirsizeReporter:
@@ -7,11 +8,11 @@ nfsPVC:
 
 jupyterhub:
   cull:
-    # Cull after 30min of inactivity
+    # cull after 60min of inactivity (this is actually the default, but we set it here to be explicit)
+    timeout: 3600 # see https://github.com/cal-icor/cal-icor-hubs/issues/1064
     every: 300
-    timeout: 1800
-    # No pods over 12h long
-    maxAge: 43200
+    # No pods over 8h long
+    maxAge: 28800
   prePuller:
     hook:
       pullOnlyOnChanges: true
@@ -37,6 +38,7 @@ jupyterhub:
           memory: 128Mi
         limits:
           memory: 1G
+
   proxy:
     service:
       type: ClusterIP
@@ -46,8 +48,18 @@ jupyterhub:
           sysctls:
             - name: net.ipv4.ip_local_port_range
               value: "10000 65000"
-      image:
-        tag: 5.1.0
+      networkPolicy:
+        # Egress to the dashboard on 9000. A broad ipBlock rule covers this
+        # today; naming the port keeps a later tightening from breaking it.
+        egress:
+          - to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: jupyterhub
+                    app.kubernetes.io/component: hub
+            ports:
+              - port: 9000
+                protocol: TCP
       resources:
         requests:
           # FIXME: We want no guarantees here!!!
@@ -66,6 +78,7 @@ jupyterhub:
       enabled: true
       letsencrypt:
         contactEmail: calicor-letsencrypt@berkeley.edu
+
   singleuser:
     cmd:
       # Explicitly define this, as it's no longer set by z2jh
@@ -95,26 +108,30 @@ jupyterhub:
           # https://github.com/jupyterlab/jupyterlab/issues/11304#issuecomment-945466766
           ContentsManager:
             allow_hidden: true
-      culling-config:
+          # Allow deletion of directories with files in them, after a confirmation dialog
+          # https://github.com/NASA-IMPACT/veda-jupyterhub/issues/96
+          FileContentsManager:
+            always_delete_dir: true
+          MappingKernelManager: &mapping_kernel_manager_server_config
+            # cull idle kernels after 1h of inactivity, check every 5min, and cull even if connected
+            cull_idle_timeout: 3600
+            cull_interval: 300
+            cull_connected: true
+          ServerApp: &server_app_config
+            # cull idle servers after 1h of inactivity, check every 5min
+            shutdown_no_activity_timeout: 3600
+          # don't store RTC state on NFS...  sqlite/databases + nfs == sadness
+          # we don't yet have RTC enabled, but after seeing this config in the
+          # 2i2c config, it seems like a good idea to set this now
+          # https://github.com/2i2c-org/infrastructure/issues/2245
+          SQLiteYStore:
+            db_path: /tmp/jupyterlab_ystore.db
+      jupyter_notebook_config.json:
         mountPath: /etc/jupyter/jupyter_notebook_config.json
         data:
-          NotebookApp:
-            # shutdown the server after no 30 mins of no activity
-            shutdown_no_activity_timeout: 1800
-
-          # if a user leaves a notebook with a running kernel,
-          # the effective idle timeout will typically be CULL_TIMEOUT + CULL_KERNEL_TIMEOUT
-          # as culling the kernel will register activity,
-          # resetting the no_activity timer for the server as a whole
-          MappingKernelManager:
-            # shutdown kernels after 30 mins of no activity
-            cull_idle_timeout: 1800
-            # check for idle kernels this often
-            cull_interval: 60
-            # a kernel with open connections but no activity still counts as idle
-            # this is what allows us to shutdown servers
-            # when people leave a notebook open and wander off
-            cull_connected: true
+          # use the same config as jupyter_server_config.json for the notebook server
+          NotebookApp: *server_app_config
+          MappingKernelManager: *mapping_kernel_manager_server_config
           NotebookNotary:
             # Use memory for notebook notary file to workaround corrupted files on nfs
             # https://www.sqlite.org/inmemorydb.html
@@ -129,7 +146,7 @@ jupyterhub:
       # Set RUNTIME_DIR to live under /tmp, as these need not persist across container restarts
       # This doesn't cause a *lot* of NFS traffic, but does cause *some*
       JUPYTER_RUNTIME_DIR: /tmp/jupyter-runtime
-    startTimeout: 600 # 10 mins, because sometimes we have too many new nodes coming up together
+    startTimeout: 600 # 10 mins, because node startup + image pulls take a while
     networkPolicy:
       enabled: true
       # We enable all outgoing access to the broader internet, but not to private IP ranges
@@ -167,7 +184,6 @@ jupyterhub:
           subPath: _shared
           readOnly: true
 
-
   custom:
     homepage:
       templateVars:
@@ -184,22 +200,18 @@ jupyterhub:
           - |
             <div>
               <center>
+                <h2>End of Year Maintenance Window</h2>
                 <p>
-                    <strong>Cal-ICOR is now enforcing per-user storage quotas.</strong>
+                  <strong>December 21, 2026 through January 10, 2027</strong>
                 </p>
                 <p>
-                  All users now have a 10GB storage quota for their home directory, with unlimited storage in the shared directory for sharing large datasets.
-                </p>
-                <p>
-                  You can read more about this in our <a href="https://docs.cal-icor.org/notebooks-materials/#materials-sharing">documentation</a>.
-                </p>
-                <p>
-                  If you need more than 10GB of storage, please file a <a href="https://github.com/cal-icor/cal-icor-hubs/issues/new?template=additional_storage_request.yaml">GitHub issue</a> or contact us at <a href="mailto:calicor@berkeley.edu">calicor@berkeley.edu</a>.
+                  Please note that during this maintenance window, there may be temporary disruptions to the service.
                 </p>
               </center>
             </div>
 
   hub:
+    shutdownOnLogout: true
     initContainers:
       - name: templates-clone
         image: alpine/git:2.40.1
@@ -292,6 +304,9 @@ jupyterhub:
     extraVolumes:
       - name: custom-templates
         emptyDir: {}
+      - name: usage-quotas
+        configMap:
+          name: usage-quotas-config
     extraVolumeMounts:
       - mountPath: /usr/local/share/jupyterhub/custom_templates
         name: custom-templates
@@ -299,8 +314,10 @@ jupyterhub:
       - mountPath: /usr/local/share/jupyterhub/static/extra-assets
         name: custom-templates
         subPath: repo/extra-assets
-
-
+      - mountPath: 
+          /usr/local/etc/jupyterhub/jupyterhub_config.d/jupyterhub_usage_quotas_config.py
+        name: usage-quotas
+        subPath: jupyterhub_usage_quotas_config.py
     # The default of 64 is way too low for us
     concurrentSpawnLimit: 200
     loadRoles:
@@ -313,7 +330,29 @@ jupyterhub:
         # use the main hub for auth
           - access:services
           - self
-
+      # The dashboard lists the hub's other services in its nav bar
+      usage-quota-service:
+        scopes:
+          - list:services
+          - read:services
+        services:
+          - usage-quota
+      # the apiToken is in each hub's secrets, and matches support/secrets.yaml
+      prometheus:
+        scopes:
+          - read:metrics
+        services:
+          - prometheus
+    services:
+      usage-quota:
+        url: http://hub:9000
+        display: true
+        oauth_no_confirm: true
+        command:
+          - python3
+          - -m
+          - jupyterhub_usage_quotas.services.usage_viewer
+          - --config-files=/usr/local/etc/jupyterhub/jupyterhub_config.d/jupyterhub_usage_quotas_config.py
     config:
       Pagination:
         # Disable pagination completely, since there's no search functionality yet
@@ -321,12 +360,18 @@ jupyterhub:
         max_per_page: 30000
       JupyterHub:
         authenticator_class: dummy
-        # Allow unauthenticated prometheus requests
-        # Otherwise our prometheus server can't get to these
-        authenticate_prometheus: false
+        # /hub/metrics is publicly routable, so require a read:metrics token
+        authenticate_prometheus: true
       Authenticator:
-        enable_auth_state: true
+        # nothing reads auth_state; disabling it turns off token refresh (CILogon client has rt_lifetime=0)
+        enable_auth_state: false
         # manage_groups: true
+      CILogonOAuthenticator:
+        # CILogon rejects unregistered scopes; most clients lack "profile"
+        scope:
+          - openid
+          - email
+          - org.cilogon.userinfo
       # OAuthenticator:
       #   allow_all: true
       KubeSpawner:
@@ -336,11 +381,26 @@ jupyterhub:
       Spawner:
         # Extensions like jupyter_ai take many seconds to import; 30s default is too short
         http_timeout: 120
-
+      UsageViewer:
+        # dirsize_* carries the home-nfs enforcer's namespace, not the hub's,
+        # and that exporter publishes the only quota metric
+        hub_namespace: jupyterhub-home-nfs
+        prometheus_url: 
+          http://support-prometheus-server.support.svc.cluster.local
+        enable_home_storage: true
+        enable_compute: false
+        footer_note: >-
+          Shared storage under ~/shared or ~/shared_readwrite is not counted
+          against your quota. If you are out of space, please delete
+          unnecessary files from your home directory.  If you need assistance
+          or more storage space, please open
+          <a href="https://github.com/cal-icor/cal-icor-hubs/issues/new?template=additional_storage_request.yaml">
+          a storage request</a> or email us at
+          <a href="mailto:calicor@berkeley.edu">calicor@berkeley.edu</a>.
     # Generated by chartpress
     image:
       name: us-central1-docker.pkg.dev/cal-icor-hubs/core/jupyterhub-hub
-      tag: 0.0.1-0.dev.git.1583.h2235f99
+      tag: 0.0.1-0.dev.git.2005.h711cbc5
     networkPolicy:
       enabled: true
       # interNamespaceAccessLabels=accept makes the hub pod's associated
@@ -363,6 +423,37 @@ jupyterhub:
           ports:
             - port: http
               protocol: TCP
+        # The usage quota dashboard listens on 9000. JupyterHub health-checks
+        # its managed services on that port, so the hub needs its own selector
+        # here too.
+        - from:
+            - podSelector:
+                matchLabels:
+                  hub.jupyter.org/network-access-hub: "true"
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: hub
+                  app.kubernetes.io/name: jupyterhub
+          ports:
+            - port: 9000
+              protocol: TCP
+        # Lets the service finish its OAuth callback against the hub API
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: hub
+                  app.kubernetes.io/name: jupyterhub
+          ports:
+            - port: 8081
+              protocol: TCP
+    service:
+      annotations:
+        # hands this hub to the authenticated jupyterhub job in support/values.yaml
+        prometheus.io/scrape: "false"
+      extraPorts:
+        - port: 9000
+          targetPort: 9000
+          name: usage-quota
     livenessProbe:
       enabled: true
       initialDelaySeconds: 180
@@ -371,7 +462,7 @@ jupyterhub:
         # Very small unit, since we don't want any CPU guarantees
         # FIXME: Can't seem to get this to null?
         cpu: 0.001
-        memory: 256Mi
+        memory: 384Mi # bumped from 256Mi after adding the usage-quota dashboard
       limits:
         memory: 2Gi
     # extraEnv:
@@ -401,12 +492,7 @@ jupyterhub:
         c.Spawner.args = ['--NotebookApp.tornado_settings={"headers":{"Content-Security-Policy": "frame-ancestors *;"}}']
 
       02-custom-attr-spawner: |
-        import asyncio
-        import os
-        import time
         from kubespawner import KubeSpawner
-        from traitlets import ( Int, Unicode )
-        import textwrap
         import z2jh
 
         hosted_domain = 'cal-icor.org'
@@ -525,101 +611,5 @@ jupyterhub:
               self.apply_override(custom_admin)
 
             return (await super().start())
-
-          slow_spawn_message = Unicode(
-              "Server launch is taking longer than expected. Please be patient, the VM is still starting! Current time spent waiting: {seconds} seconds. Timeout is currently {timeout} seconds.",
-              config=True,
-              help="""
-              The injected timing message to display to the user. The variable `{seconds}`
-              will be replaced by the number of seconds the spawn has currently taken.
-              The variable `{timeout}` will be replaced by the current spawn timeout setting.
-              """,
-          )
-
-
-          async def progress(self):
-            """
-            This function is reporting back the progress of spawning a pod until
-            self._start_future has fired.
-
-            This is working with events parsed by the python kubernetes client,
-            and here is the specification of events that is relevant to understand:
-            ref: https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.28/#event-v1-core
-            """
-
-            if not self.events_enabled:
-                return
-
-            await self._start_watching_events()
-
-            self.log.debug('progress generator: %s', self.pod_name)
-            start_future = self._start_future
-            progress = 0
-            next_event = 0
-
-            # timers for deciding when to show slow spawn patience message
-            start_time = time.perf_counter()
-            last_message_time = 0
-
-            break_while_loop = False
-            while True:
-                # This logic avoids a race condition. self._start() will be invoked by
-                # self.start() and almost directly set self._start_future. But,
-                # progress() will be invoked via self.start(), so what happen first?
-                # Due to this, the logic below is to avoid making an assumption that
-                # self._start_future was set before this function was called.
-                if start_future is None and self._start_future:
-                    start_future = self._start_future
-
-                # Ensure we capture all events by inspecting events a final time
-                # after the start_future signal has fired, we could have been in
-                # .sleep() and missed something.
-                if start_future and start_future.done():
-                    break_while_loop = True
-
-                # if the timer is greater than self.server_spawn_launch_timer_threshold
-                # display a message to the user with an incrementing count in seconds
-                elapsed = time.perf_counter() - start_time
-                if (
-                    elapsed >= self.slow_spawn_message_threshold
-                    and self.slow_spawn_message_threshold > 0
-                ):
-                    # don't spam the user, so only update the timer message every few seconds
-                    if elapsed >= last_message_time + self.slow_spawn_message_frequency:
-                        patience_message = textwrap.dedent(self.slow_spawn_message)
-                        patience_message = patience_message.format(seconds=int(elapsed), timeout=self.start_timeout)
-                        last_message_time = elapsed
-                        yield {
-                            'message': patience_message,
-                        }
-
-                events = self.events
-                len_events = len(events)
-                if next_event < len_events:
-                    for i in range(next_event, len_events):
-                        event = events[i]
-                        # move the progress bar.
-                        # Since we don't know how many events we will get,
-                        # asymptotically approach 90% completion with each event.
-                        # each event gets 33% closer to 90%:
-                        # 30 50 63 72 78 82 84 86 87 88 88 89
-                        progress += (90 - progress) / 3
-
-                        yield {
-                            'progress': int(progress),
-                            'raw_event': event,
-                            'message': "%s [%s] %s"
-                            % (
-                                event["lastTimestamp"] or event["eventTime"],
-                                event["type"],
-                                event["message"],
-                            ),
-                        }
-                    next_event = len_events
-
-                if break_while_loop:
-                    break
-                await asyncio.sleep(1)
-
 
         c.JupyterHub.spawner_class = CustomAttrSpawner

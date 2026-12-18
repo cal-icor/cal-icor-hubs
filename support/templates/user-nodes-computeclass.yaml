@@ -1,0 +1,17 @@
+# Student servers select this class. GKE adds N4 nodes first, and N4D nodes when
+# it can't get N4. Each pool needs its own priorities entry: pools listed
+# together have no order between them.
+apiVersion: cloud.google.com/v1
+kind: ComputeClass
+metadata:
+  name: user-nodes
+spec:
+  priorities:
+    - nodepools: [user-pool-n4-2026-12-21]
+    - nodepools: [user-pool-n4d-2026-12-21]
+  nodePoolAutoCreation:
+    enabled: false
+  whenUnsatisfiable: DoNotScaleUp
+  activeMigration:
+    # true would evict running students to move them back to N4
+    optimizeRulePriority: false
