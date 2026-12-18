@@ -32,7 +32,7 @@
 #
 # Private nodes with Cloud NAT egress, like every other pool.
 #
-# State key derives from this path: "clusters/spring-2025/workshop-pool". Role-named, not
+# State key derives from this path: "clusters/spring-2025/workshop-pool-n4d". Role-named, not
 # date-stamped, so it stays stable across recreations; the date-stamped pool
 # NAME lives in inputs below.
 #
