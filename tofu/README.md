@@ -103,8 +103,10 @@ Disk is 100 GB unless noted.
 | `prometheus-pool-2026-10-09` | `n2-highmem-4` | 1 / 3 | `prometheus-server` | 1000Gi `prometheus-data` PD |
 | `core-pool-2026-06-30` | `n2-standard-8` | 1 / 3 | every hub's hub + proxy pods, ingress-nginx | `max_pods_per_node=200`, `cpu_manager_policy=static`, TCP sysctls |
 | `support-pool-2026-07-07` | `n2-standard-4` | 1 / 3 | cert-manager, kube-state-metrics, grafana, statsd, placeholder-scaler, dirsize reporters, in-cluster NFS server | grafana + `home-nfs` carry zonal PDs |
-| `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 8 | student singleuser servers + placeholders | zones a,b,c,f, disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
-| `workshop-pool-2026-07-07` | `n2d-highmem-16` | 0 / 2 | workshop singleuser servers | zones a,b,c,f, disk 200 GB, same `user` taint, normally scaled to zero |
+| `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 10 | student singleuser servers + placeholders | zones a,b,c,f, disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
+| `user-pool-n4-2026-12-21` | `n4-highmem-8` | 0 / 10 | student singleuser servers + placeholders (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=user-nodes:NoSchedule` |
+| `user-pool-n4d-2026-12-21` | `n4d-highmem-8` | 0 / 10 | student singleuser servers + placeholders (fallback) | same as `user-pool-n4-2026-12-21` |
+| `workshop-pool-n4d-2026-12-21` | `n4d-highmem-16` | 0 / 2 | workshop singleuser servers | zones a,b,c,f, disk 200 GB, same `user` taint, normally scaled to zero |
 
 `gpu-pool` is idle (scaled to zero) and not tofu-managed.
 
