@@ -30,7 +30,7 @@ tofu/
       core-pool/terragrunt.hcl        # -> clusters/spring-2025/core-pool
       support-pool/terragrunt.hcl     # -> clusters/spring-2025/support-pool
       user-pool/terragrunt.hcl        # -> clusters/spring-2025/user-pool
-      workshop-pool/terragrunt.hcl    # -> clusters/spring-2025/workshop-pool
+      workshop-pool-n4d/terragrunt.hcl    # -> clusters/spring-2025/workshop-pool-n4d
       workshop-pool-n4/terragrunt.hcl # -> clusters/spring-2025/workshop-pool-n4
 ```
 

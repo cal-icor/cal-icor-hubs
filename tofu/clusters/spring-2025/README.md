@@ -20,7 +20,7 @@ The units:
 - [`user-pool-n4/`](user-pool-n4) sources [`modules/nodepools`](../../modules/nodepools): `user-pool-n4-2026-12-21` (`n4-highmem-8`), the primary pool for the student singleuser servers, tainted `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=user-nodes:NoSchedule`.
 - [`user-pool-n4d/`](user-pool-n4d) sources [`modules/nodepools`](../../modules/nodepools): `user-pool-n4d-2026-12-21` (`n4d-highmem-8`), the fallback pool, with the same taints.
 - [`workshop-pool-n4/`](workshop-pool-n4) sources [`modules/nodepools`](../../modules/nodepools): `workshop-pool-n4-2026-12-21` (`n4-highmem-16`), the primary pool for workshops, tainted `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=workshop-nodes:NoSchedule`, normally scaled to zero (`min 0 / max 2`).
-- [`workshop-pool/`](workshop-pool) sources [`modules/nodepools`](../../modules/nodepools): `workshop-pool-n4d-2026-12-21` (`n4d-highmem-16`), the fallback pool for workshops, with the same taints and limits.
+- [`workshop-pool-n4d/`](workshop-pool-n4d) sources [`modules/nodepools`](../../modules/nodepools): `workshop-pool-n4d-2026-12-21` (`n4d-highmem-16`), the fallback pool for workshops, with the same taints and limits.
 
 See [`tofu/README.md`](../../README.md) for the full cluster spec. Run
 `terragrunt` from inside a unit directory.

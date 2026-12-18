@@ -4,7 +4,7 @@
 # scheduled, then scaled back to zero afterward.
 #
 # This is the primary pool in the workshop-nodes ComputeClass. The fallback is
-# ../workshop-pool (N4D).
+# ../workshop-pool-n4d.
 #
 # Sizing (workshop = ~20-50 concurrent users, each 2G guarantee == limit, so no
 # overcommit is possible and a full 100G of ALLOCATABLE memory is needed):
