@@ -54,7 +54,7 @@ jupyterhub:
   singleuser:
     image:
       name: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/base-python-image
-      tag: 0260dc2d94f4
+      tag: da1370811243
     extraFiles:
       # DH-216
       remove-exporters:
