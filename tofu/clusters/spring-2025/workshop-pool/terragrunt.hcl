@@ -5,13 +5,11 @@
 #
 # Sizing (workshop = ~20-50 concurrent users, each 2G guarantee == limit, so no
 # overcommit is possible and a full 100G of ALLOCATABLE memory is needed):
-#   - machine_type n2d-highmem-16 (16 vCPU / 128G). After GKE system + daemonset
+#   - machine_type n4d-highmem-16 (16 vCPU / 128G). After GKE system + daemonset
 #     reservations a 128G node leaves ~116G allocatable, enough for all 50 users
-#     at 2G on ONE node with headroom. An n2-highmem-8 (64G) only fits ~28, which
-#     would split a 50-person cohort across two nodes. n2d (AMD) is ~10-11%
-#     cheaper than n2 for identical specs; raw n2 pricing is linear so one
-#     highmem-16 costs the same as two highmem-8s, but the single bigger node
-#     wastes less to per-node overhead and keeps the cohort together.
+#     at 2G on ONE node with headroom. An n4-highmem-8 (64G) only fits ~28, which
+#     would split a 50-person cohort across two nodes. The single bigger node
+#     also wastes less to per-node overhead.
 #   - initial_node_count 0 and min_nodes 0: the pool is created empty. Scale it
 #     up (set max_nodes reached by the autoscaler as pods schedule, or bump
 #     min_nodes for the duration of a workshop) only when a workshop runs.
@@ -22,7 +20,7 @@
 # regular user pool. z2jh gives every singleuser pod a default toleration for
 # this taint (scheduling.userPods.tolerations), so routing a workshop onto this
 # pool needs only a nodeSelector change (hub.jupyter.org/pool-name =
-# workshop-pool-2026-07-07) in the hub's singleuser config, no extra toleration.
+# workshop-pool-n4d-2026-12-21) in the hub's singleuser config, no extra toleration.
 # The taint's job is only to keep non-tolerating system pods off this pricey
 # highmem node. Which user pods land here vs. the shared student pool is decided
 # entirely by the nodeSelector, so keep those set deliberately per hub.
@@ -52,20 +50,23 @@ locals {
 inputs = {
   cluster = local.cluster.cluster_name
 
-  pool_name            = "workshop-pool-2026-07-07"
+  pool_name            = "workshop-pool-n4d-2026-12-21"
   enable_private_nodes = true
 
   # These nodes use no zonal PDs, so they can run in any zone. If one zone is
   # out of machines, the autoscaler tries another.
   node_locations = ["us-central1-a", "us-central1-b", "us-central1-c", "us-central1-f"]
 
-  machine_type       = "n2d-highmem-16"
+  machine_type       = "n4d-highmem-16"
   initial_node_count = 0
   min_nodes          = 0
   max_nodes          = 2
   total_node_limits  = true # max_nodes caps the whole pool
   location_policy    = "ANY"
   disk_size_gb       = 200
+  # N4 and N4D boot from Hyperdisk only.
+  disk_type    = "hyperdisk-balanced"
+  enable_gvnic = true
 
   resource_labels = {
     hub                   = "workshop"

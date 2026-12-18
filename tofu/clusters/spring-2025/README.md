@@ -17,7 +17,9 @@ The units:
 - [`core-pool/`](core-pool) sources [`modules/nodepools`](../../modules/nodepools): `core-pool-2026-06-30` (`n2-standard-8`) for every hub's hub/proxy pods and the shared ingress-nginx controller.
 - [`support-pool/`](support-pool) sources [`modules/nodepools`](../../modules/nodepools): `support-pool-2026-07-07` (`n2-standard-4`) for the shared cluster services and the in-cluster NFS server.
 - [`user-pool/`](user-pool) sources [`modules/nodepools`](../../modules/nodepools): `user-pool-2026-07-07` (`n2-highmem-8`) for the student singleuser servers, tainted `hub.jupyter.org_dedicated=user:NoSchedule`.
-- [`workshop-pool/`](workshop-pool) sources [`modules/nodepools`](../../modules/nodepools): `workshop-pool-2026-07-07` (`n2d-highmem-16`), a second user pool for workshops with the same `user` taint, normally scaled to zero (`min 0 / max 2`).
+- [`user-pool-n4/`](user-pool-n4) sources [`modules/nodepools`](../../modules/nodepools): `user-pool-n4-2026-12-21` (`n4-highmem-8`), the primary pool for the student singleuser servers, tainted `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=user-nodes:NoSchedule`.
+- [`user-pool-n4d/`](user-pool-n4d) sources [`modules/nodepools`](../../modules/nodepools): `user-pool-n4d-2026-12-21` (`n4d-highmem-8`), the fallback pool, with the same taints.
+- [`workshop-pool/`](workshop-pool) sources [`modules/nodepools`](../../modules/nodepools): `workshop-pool-n4d-2026-12-21` (`n4d-highmem-16`), a second user pool for workshops with the same `user` taint, normally scaled to zero (`min 0 / max 2`).
 
 See [`tofu/README.md`](../../README.md) for the full cluster spec. Run
 `terragrunt` from inside a unit directory.
