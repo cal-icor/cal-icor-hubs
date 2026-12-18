@@ -31,6 +31,7 @@ tofu/
       support-pool/terragrunt.hcl     # -> clusters/spring-2025/support-pool
       user-pool/terragrunt.hcl        # -> clusters/spring-2025/user-pool
       workshop-pool/terragrunt.hcl    # -> clusters/spring-2025/workshop-pool
+      workshop-pool-n4/terragrunt.hcl # -> clusters/spring-2025/workshop-pool-n4
 ```
 
 Each leaf `terragrunt.hcl` is a *unit*: it `include`s [`root.hcl`](root.hcl) and
@@ -106,7 +107,8 @@ Disk is 100 GB unless noted.
 | `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 10 | student singleuser servers + placeholders | zones a,b,c,f, disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
 | `user-pool-n4-2026-12-21` | `n4-highmem-8` | 0 / 10 | student singleuser servers + placeholders (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=user-nodes:NoSchedule` |
 | `user-pool-n4d-2026-12-21` | `n4d-highmem-8` | 0 / 10 | student singleuser servers + placeholders (fallback) | same as `user-pool-n4-2026-12-21` |
-| `workshop-pool-n4d-2026-12-21` | `n4d-highmem-16` | 0 / 2 | workshop singleuser servers | zones a,b,c,f, disk 200 GB, same `user` taint, normally scaled to zero |
+| `workshop-pool-n4-2026-12-21` | `n4-highmem-16` | 0 / 2 | workshop singleuser servers (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=workshop-nodes:NoSchedule`, normally scaled to zero |
+| `workshop-pool-n4d-2026-12-21` | `n4d-highmem-16` | 0 / 2 | workshop singleuser servers (fallback) | same as `workshop-pool-n4-2026-12-21` |
 
 `gpu-pool` is idle (scaled to zero) and not tofu-managed.
 
