@@ -62,6 +62,7 @@ No modules.
 | <a name="input_cpu_manager_policy"></a> [cpu\_manager\_policy](#input\_cpu\_manager\_policy) | kubelet CPU manager policy: "static" pins whole cores to Guaranteed-QoS integer-CPU pods; null/"none" shares all cores. Set "static" for the core pool. | `string` | `null` | no |
 | <a name="input_disk_size_gb"></a> [disk\_size\_gb](#input\_disk\_size\_gb) | Boot disk size in GB. | `number` | `100` | no |
 | <a name="input_disk_type"></a> [disk\_type](#input\_disk\_type) | Boot disk type. | `string` | `"pd-balanced"` | no |
+| <a name="input_enable_gvnic"></a> [enable\_gvnic](#input\_enable\_gvnic) | Use the gVNIC network interface. N4 and N4D require it. Changing it on a live pool recreates the nodes. | `bool` | `false` | no |
 | <a name="input_enable_private_nodes"></a> [enable\_private\_nodes](#input\_enable\_private\_nodes) | Whether nodes get internal IPs only (no external IP); egress then flows through the Cloud NAT in modules/network. Set per-pool because the cluster-level flag is off. | `bool` | `true` | no |
 | <a name="input_extra_node_labels"></a> [extra\_node\_labels](#input\_extra\_node\_labels) | Additional Kubernetes node labels merged in alongside the always-set hub.jupyter.org/pool-name label. | `map(string)` | `{}` | no |
 | <a name="input_image_type"></a> [image\_type](#input\_image\_type) | Node image type. | `string` | `"COS_CONTAINERD"` | no |
