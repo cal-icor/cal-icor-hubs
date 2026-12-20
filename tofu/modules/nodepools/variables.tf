@@ -169,3 +169,9 @@ variable "linux_node_sysctls" {
   default     = {}
   description = "Kernel sysctls applied to the nodes via linux_node_config. Empty omits the block; the core pool passes its TCP/IP tuning values."
 }
+
+variable "enable_gvnic" {
+  type        = bool
+  default     = false
+  description = "Use the gVNIC network interface. N4 and N4D require it. Changing it on a live pool recreates the nodes."
+}

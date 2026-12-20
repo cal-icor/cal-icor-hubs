@@ -72,6 +72,14 @@ resource "google_container_node_pool" "pool" {
       disable-legacy-endpoints = "true"
     }
 
+    # N4 and N4D need gVNIC. Omitted when false, so existing pools don't change.
+    dynamic "gvnic" {
+      for_each = var.enable_gvnic ? [1] : []
+      content {
+        enabled = true
+      }
+    }
+
     shielded_instance_config {
       enable_integrity_monitoring = true
     }
