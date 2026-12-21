@@ -1,8 +1,8 @@
-# Private node pool for the student singleuser notebook servers (and the
-# node-placeholder-scaler's warm-spare placeholders). It is the only pool with a
-# taint: hub.jupyter.org_dedicated=user:NO_SCHEDULE, so only pods that tolerate
-# it (singleuser servers + placeholders) land here. Scheduling is by the
-# hub.jupyter.org/pool-name node label, which the module sets to the pool name.
+# Former private node pool for the student singleuser notebook servers. No hub
+# selects it since 2026-12-21: they use the user-nodes ComputeClass (user-pool-n4,
+# then user-pool-n4d). It stays at zero nodes as a rollback target. The taint
+# hub.jupyter.org_dedicated=user:NO_SCHEDULE keeps other pods off. Scheduling is by
+# the hub.jupyter.org/pool-name node label, which the module sets to the pool name.
 #
 # State key derives from this path: "spring-2025/user-pool". Role-named, not
 # date-stamped, so it stays stable across recreations; the date-stamped pool NAME
@@ -12,8 +12,7 @@
 # values this unit sets explicitly:
 #   - machine_type n2-highmem-8 (students are memory-bound)
 #   - disk_size_gb 200 (the other pools use 100)
-#   - min_nodes 0 (scales to zero when idle; the placeholder-scaler keeps a node
-#     warm in practice)
+#   - min_nodes 0 (sits at zero; the placeholder-scaler has no entry for this pool)
 #   - location_policy ANY (the other pools use BALANCED)
 #   - node_taints hub.jupyter.org_dedicated=user:NO_SCHEDULE
 #   - resource_labels hub=base (billing rollup)
