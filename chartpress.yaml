@@ -3,4 +3,7 @@ charts:
     imagePrefix: us-central1-docker.pkg.dev/cal-icor-hubs/core/jupyterhub-
     images:
       hub:
-        valuesPath: jupyterhub.hub.image
+        valuesPath:
+          - jupyterhub.hub.image
+          # the usage-quota container
+          - jupyterhub.hub.extraContainers.1.image
