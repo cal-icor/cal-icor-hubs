@@ -16,6 +16,11 @@ jupyterhub:
   prePuller:
     hook:
       pullOnlyOnChanges: true
+    # GKE doesn't add this toleration when an existing DaemonSet is updated.
+    extraTolerations:
+      - key: cloud.google.com/compute-class
+        operator: Exists
+        effect: NoSchedule
   ingress:
     enabled: true
     ingressClassName: nginx

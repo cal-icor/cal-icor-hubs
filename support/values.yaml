@@ -393,13 +393,22 @@ node-placeholder-scaler:
     # short name of the node pool, used in the calendar event description
     base:
       nodeSelector:
+        hub.jupyter.org/pool-name: user-pool
+        cloud.google.com/compute-class: user-nodes
+      resources:
+        requests:
+          # The smaller of the N4 and N4D results from
+          # determine_placeholder_pod_memory.py. Re-measure after GKE minor upgrades.
+          memory: 64326643456
+      replicas: 1
+    # Keeps an N2 node warm until every prod hub has moved.
+    base-n2:
+      nodeSelector:
         hub.jupyter.org/pool-name: user-pool-2026-07-07
       resources:
         requests:
-          # Some value slightly lower than allocatable RAM on the nodepool
-          # This is an example using a GCP n2-highmem-8 node with 64G of RAM allocatable
           memory: 64326643456
-      replicas: 1
+      replicas: 0
     # workshop:
     #   nodeSelector:
     #     hub.jupyter.org/pool-name: workshop-pool
