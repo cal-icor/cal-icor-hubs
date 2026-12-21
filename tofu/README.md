@@ -29,7 +29,9 @@ tofu/
       prometheus-pool/terragrunt.hcl  # -> clusters/spring-2025/prometheus-pool
       core-pool/terragrunt.hcl        # -> clusters/spring-2025/core-pool
       support-pool/terragrunt.hcl     # -> clusters/spring-2025/support-pool
-      user-pool/terragrunt.hcl        # -> clusters/spring-2025/user-pool
+      user-pool/terragrunt.hcl        # -> clusters/spring-2025/user-pool (N2, idle rollback)
+      user-pool-n4/terragrunt.hcl     # -> clusters/spring-2025/user-pool-n4
+      user-pool-n4d/terragrunt.hcl    # -> clusters/spring-2025/user-pool-n4d
       workshop-pool-n4d/terragrunt.hcl    # -> clusters/spring-2025/workshop-pool-n4d
       workshop-pool-n4/terragrunt.hcl # -> clusters/spring-2025/workshop-pool-n4
 ```
@@ -104,7 +106,7 @@ Disk is 100 GB unless noted.
 | `prometheus-pool-2026-10-09` | `n2-highmem-4` | 1 / 3 | `prometheus-server` | 1000Gi `prometheus-data` PD |
 | `core-pool-2026-06-30` | `n2-standard-8` | 1 / 3 | every hub's hub + proxy pods, ingress-nginx | `max_pods_per_node=200`, `cpu_manager_policy=static`, TCP sysctls |
 | `support-pool-2026-07-07` | `n2-standard-4` | 1 / 3 | cert-manager, kube-state-metrics, grafana, statsd, placeholder-scaler, dirsize reporters, in-cluster NFS server | grafana + `home-nfs` carry zonal PDs |
-| `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 10 | student singleuser servers + placeholders | zones a,b,c,f, disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
+| `user-pool-2026-07-07` | `n2-highmem-8` | 0 / 10 | nothing (rollback for the N4/N4D user pools) | no hub selects it, normally scaled to zero, zones a,b,c,f, disk 200 GB, `location_policy=ANY`, taint `hub.jupyter.org_dedicated=user:NoSchedule` |
 | `user-pool-n4-2026-12-21` | `n4-highmem-8` | 0 / 10 | student singleuser servers + placeholders (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=user-nodes:NoSchedule` |
 | `user-pool-n4d-2026-12-21` | `n4d-highmem-8` | 0 / 10 | student singleuser servers + placeholders (fallback) | same as `user-pool-n4-2026-12-21` |
 | `workshop-pool-n4-2026-12-21` | `n4-highmem-16` | 0 / 2 | workshop singleuser servers (primary) | zones a,b,c,f, disk 200 GB `hyperdisk-balanced`, gVNIC, `location_policy=ANY`, taints `hub.jupyter.org_dedicated=user:NoSchedule` and `cloud.google.com/compute-class=workshop-nodes:NoSchedule`, normally scaled to zero |

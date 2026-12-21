@@ -401,14 +401,6 @@ node-placeholder-scaler:
           # determine_placeholder_pod_memory.py. Re-measure after GKE minor upgrades.
           memory: 64326643456
       replicas: 1
-    # Keeps an N2 node warm until every prod hub has moved.
-    base-n2:
-      nodeSelector:
-        hub.jupyter.org/pool-name: user-pool-2026-07-07
-      resources:
-        requests:
-          memory: 64326643456
-      replicas: 0
     # workshop:
     #   nodeSelector:
     #     hub.jupyter.org/pool-name: workshop-pool
