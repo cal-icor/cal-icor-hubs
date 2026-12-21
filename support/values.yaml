@@ -391,7 +391,7 @@ node-placeholder-scaler:
   
   nodePools:
     # short name of the node pool, used in the calendar event description
-    base-n4:
+    base:
       nodeSelector:
         hub.jupyter.org/pool-name: user-pool
         cloud.google.com/compute-class: user-nodes
@@ -402,7 +402,7 @@ node-placeholder-scaler:
           memory: 64326643456
       replicas: 1
     # Keeps an N2 node warm until every prod hub has moved.
-    base:
+    base-n2:
       nodeSelector:
         hub.jupyter.org/pool-name: user-pool-2026-07-07
       resources:
