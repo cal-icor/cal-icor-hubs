@@ -408,7 +408,7 @@ node-placeholder-scaler:
       resources:
         requests:
           memory: 64326643456
-      replicas: 1
+      replicas: 0
     # workshop:
     #   nodeSelector:
     #     hub.jupyter.org/pool-name: workshop-pool
